@@ -21,13 +21,14 @@ class QueueItemAdapter extends TypeAdapter<QueueItem> {
       type: fields[1] as String,
       data: (fields[2] as Map).cast<String, dynamic>(),
       createdAt: fields[3] as DateTime,
+      userId: fields[4] as String,
     );
   }
 
   @override
   void write(BinaryWriter writer, QueueItem obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -35,7 +36,9 @@ class QueueItemAdapter extends TypeAdapter<QueueItem> {
       ..writeByte(2)
       ..write(obj.data)
       ..writeByte(3)
-      ..write(obj.createdAt);
+      ..write(obj.createdAt)
+      ..writeByte(4)
+      ..write(obj.userId);
   }
 
   @override

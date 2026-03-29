@@ -16,10 +16,14 @@ class QueueItem {
   @HiveField(3)
   DateTime createdAt;
 
+  @HiveField(4)
+  String userId;
+
   QueueItem({
     required this.id,
     required this.type,
     required this.data,
     required this.createdAt,
+    required this.userId,
   });
 }

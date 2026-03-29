@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fieldforce_offline_first_app/data/models/queue_model.dart';
 import 'package:fieldforce_offline_first_app/data/models/task_model.dart';
 import 'package:fieldforce_offline_first_app/data/remote_api/firestore_service.dart';
@@ -9,27 +10,35 @@ import 'package:internet_connection_checker/internet_connection_checker.dart';
 class SyncManager {
   final QueueService _queueService = QueueService();
   final FirestoreService _firestoreService = FirestoreService();
+  Timer? _syncTimer;
+  String? _currentUserId;
 
-  void start() {
-    Timer.periodic(const Duration(seconds: 10), (_) async {
+  void start(String userId) {
+    _currentUserId = userId;
+    _syncTimer?.cancel();
+    _syncTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
       await sync();
     });
   }
 
-  Future<void> sync() async {
-    bool hasInternet = await InternetConnectionChecker.instance.hasConnection;
+  void stop() {
+    _syncTimer?.cancel();
+    _syncTimer = null;
+  }
 
+  Future<void> sync() async {
+    if (_currentUserId == null) return;
+
+    bool hasInternet = await InternetConnectionChecker.instance.hasConnection;
     if (!hasInternet) return;
 
-    List<QueueItem> items =
-        _queueService.getAll()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    List<QueueItem> items = _queueService.getAll();
+    if (items.isEmpty) return;
 
     for (var item in items) {
-      print("Queue size: ${items.length}");
-      for (var i in items) {
-        print("${i.type} - ${i.id}");
-      }
+      // Only sync items belonging to current user
+      if (item.userId != _currentUserId) continue;
+
       try {
         switch (item.type) {
           case 'CREATE':
@@ -45,7 +54,7 @@ class SyncManager {
 
         // Update sync status in local database
         if (item.type != 'DELETE') {
-          final taskBox = Hive.box<Task>('tasks');
+          final taskBox = Hive.box<Task>('tasks_${_currentUserId}');
           final task = taskBox.get(item.id);
           if (task != null) {
             task.isSynced = true;
@@ -59,6 +68,35 @@ class SyncManager {
         print("Failed to sync ${item.type} - ${item.id}: $e");
         break;
       }
+    }
+  }
+
+  Future<void> fullSyncFromCloud() async {
+    if (_currentUserId == null) return;
+
+    bool hasInternet = await InternetConnectionChecker.instance.hasConnection;   if (!hasInternet) return;
+
+    try {
+      final cloudTasks = await _firestoreService.fetchAllTasks();
+      final taskBox = Hive.box<Task>('tasks_${_currentUserId}');
+
+      for (var taskData in cloudTasks) {
+        final task = Task(
+          id: taskData['id'],
+          title: taskData['title'],
+          description: taskData['description'],
+          isCompleted: taskData['isCompleted'] ?? false,
+          isSynced: true,
+          userId: taskData['userId'],
+          createdAt: (taskData['createdAt'] as Timestamp).toDate(),
+          updatedAt: (taskData['updatedAt'] as Timestamp).toDate(),
+        );
+        await taskBox.put(task.id, task);
+      }
+
+      print('Full sync completed: ${cloudTasks.length} tasks synced');
+    } catch (e) {
+      print('Full sync failed: $e');
     }
   }
 }
