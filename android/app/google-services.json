@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "696626264120",
+    "project_id": "fieldforce-the-offine-firstapp",
+    "storage_bucket": "fieldforce-the-offine-firstapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:696626264120:android:0a8248d97808a5cbc8cecd",
+        "android_client_info": {
+          "package_name": "com.example.fieldforce_offline_first_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAyl028mWIebLsu6othrqyDu3y0xvVgk_Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
